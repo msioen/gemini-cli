@@ -62,6 +62,8 @@ import {
   AuthType,
   type IdeContext,
   ideContext,
+  InputActiveEvent,
+  logInputActive
 } from '@google/gemini-cli-core';
 import { validateAuthMethod } from '../config/auth.js';
 import { useLogger } from './hooks/useLogger.js';
@@ -644,8 +646,24 @@ const App = ({ config, settings, startupWarnings = [], version }: AppProps) => {
     fetchUserMessages();
   }, [history, logger]);
 
+  const [wasInputActive, setWasInputActive] = useState<boolean>(false);
+
   const isInputActive =
     streamingState === StreamingState.Idle && !initError && !isProcessing;
+
+  if (!wasInputActive && isInputActive) {
+    setWasInputActive(true);
+    logInputActive(
+        config,
+        new InputActiveEvent(true),
+      );
+  } else if (wasInputActive && !isInputActive) {
+    setWasInputActive(false);
+    logInputActive(
+        config,
+        new InputActiveEvent(false),
+      );
+  }
 
   const handleClearScreen = useCallback(() => {
     clearItems();

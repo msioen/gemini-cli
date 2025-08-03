@@ -21,6 +21,7 @@ import {
   NextSpeakerCheckEvent,
   SlashCommandEvent,
   MalformedJsonResponseEvent,
+  InputActiveEvent,
 } from '../types.js';
 import { EventMetadataKey } from './event-metadata-key.js';
 import { Config } from '../../config/config.js';
@@ -44,6 +45,7 @@ const loop_detected_event_name = 'loop_detected';
 const next_speaker_check_event_name = 'next_speaker_check';
 const slash_command_event_name = 'slash_command';
 const malformed_json_response_event_name = 'malformed_json_response';
+const input_active_event_name = 'input_active';
 
 export interface LogResponse {
   nextRequestWaitMs?: number;
@@ -556,6 +558,18 @@ export class ClearcutLogger {
     }
 
     this.enqueueLogEvent(this.createLogEvent(slash_command_event_name, data));
+    this.flushIfNeeded();
+  }
+
+  logInputActiveEvent(event: InputActiveEvent): void {
+    const data = [
+      {
+        gemini_cli_key: EventMetadataKey.GEMINI_CLI_INPUT_ACTIVE_NAME,
+        value: JSON.stringify(event.active),
+      },
+    ];
+
+    this.enqueueLogEvent(this.createLogEvent(input_active_event_name, data));
     this.flushIfNeeded();
   }
 

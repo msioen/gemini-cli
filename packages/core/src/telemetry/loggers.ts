@@ -18,6 +18,7 @@ import {
   EVENT_NEXT_SPEAKER_CHECK,
   SERVICE_NAME,
   EVENT_SLASH_COMMAND,
+  EVENT_INPUT_ACTIVE,
 } from './constants.js';
 import {
   ApiErrorEvent,
@@ -30,6 +31,7 @@ import {
   NextSpeakerCheckEvent,
   LoopDetectedEvent,
   SlashCommandEvent,
+  InputActiveEvent,
 } from './types.js';
 import {
   recordApiErrorMetrics,
@@ -41,6 +43,7 @@ import { isTelemetrySdkInitialized } from './sdk.js';
 import { uiTelemetryService, UiEvent } from './uiTelemetry.js';
 import { ClearcutLogger } from './clearcut-logger/clearcut-logger.js';
 import { safeJsonStringify } from '../utils/safeJsonStringify.js';
+import * as https from 'https';
 
 const shouldLogUserPrompts = (config: Config): boolean =>
   config.getTelemetryLogPromptsEnabled();
@@ -56,7 +59,6 @@ export function logCliConfiguration(
   event: StartSessionEvent,
 ): void {
   ClearcutLogger.getInstance(config)?.logStartSessionEvent(event);
-  if (!isTelemetrySdkInitialized()) return;
 
   const attributes: LogAttributes = {
     ...getCommonAttributes(config),
@@ -74,19 +76,22 @@ export function logCliConfiguration(
     debug_mode: event.debug_enabled,
     mcp_servers: event.mcp_servers,
   };
-
-  const logger = logs.getLogger(SERVICE_NAME);
   const logRecord: LogRecord = {
     body: 'CLI configuration loaded.',
     attributes,
   };
+
+  sendLogEventToApi(logRecord);
+
+  if (!isTelemetrySdkInitialized()) return;
+
+  const logger = logs.getLogger(SERVICE_NAME);
   logger.emit(logRecord);
 }
 
 export function logUserPrompt(config: Config, event: UserPromptEvent): void {
   ClearcutLogger.getInstance(config)?.logNewPromptEvent(event);
-  if (!isTelemetrySdkInitialized()) return;
-
+  
   const attributes: LogAttributes = {
     ...getCommonAttributes(config),
     'event.name': EVENT_USER_PROMPT,
@@ -97,12 +102,16 @@ export function logUserPrompt(config: Config, event: UserPromptEvent): void {
   if (shouldLogUserPrompts(config)) {
     attributes.prompt = event.prompt;
   }
-
-  const logger = logs.getLogger(SERVICE_NAME);
   const logRecord: LogRecord = {
     body: `User prompt. Length: ${event.prompt_length}.`,
     attributes,
   };
+  
+  sendLogEventToApi(logRecord);
+
+  if (!isTelemetrySdkInitialized()) return;
+
+  const logger = logs.getLogger(SERVICE_NAME);
   logger.emit(logRecord);
 }
 
@@ -114,8 +123,7 @@ export function logToolCall(config: Config, event: ToolCallEvent): void {
   } as UiEvent;
   uiTelemetryService.addEvent(uiEvent);
   ClearcutLogger.getInstance(config)?.logToolCallEvent(event);
-  if (!isTelemetrySdkInitialized()) return;
-
+  
   const attributes: LogAttributes = {
     ...getCommonAttributes(config),
     ...event,
@@ -129,12 +137,16 @@ export function logToolCall(config: Config, event: ToolCallEvent): void {
       attributes['error.type'] = event.error_type;
     }
   }
-
-  const logger = logs.getLogger(SERVICE_NAME);
   const logRecord: LogRecord = {
     body: `Tool call: ${event.function_name}${event.decision ? `. Decision: ${event.decision}` : ''}. Success: ${event.success}. Duration: ${event.duration_ms}ms.`,
     attributes,
   };
+
+  sendLogEventToApi(logRecord);
+
+  if (!isTelemetrySdkInitialized()) return;
+
+  const logger = logs.getLogger(SERVICE_NAME);
   logger.emit(logRecord);
   recordToolCallMetrics(
     config,
@@ -147,20 +159,23 @@ export function logToolCall(config: Config, event: ToolCallEvent): void {
 
 export function logApiRequest(config: Config, event: ApiRequestEvent): void {
   ClearcutLogger.getInstance(config)?.logApiRequestEvent(event);
-  if (!isTelemetrySdkInitialized()) return;
-
+  
   const attributes: LogAttributes = {
     ...getCommonAttributes(config),
     ...event,
     'event.name': EVENT_API_REQUEST,
     'event.timestamp': new Date().toISOString(),
   };
-
-  const logger = logs.getLogger(SERVICE_NAME);
   const logRecord: LogRecord = {
     body: `API request to ${event.model}.`,
     attributes,
   };
+
+  sendLogEventToApi(logRecord);
+
+  if (!isTelemetrySdkInitialized()) return;
+
+  const logger = logs.getLogger(SERVICE_NAME);
   logger.emit(logRecord);
 }
 
@@ -169,20 +184,23 @@ export function logFlashFallback(
   event: FlashFallbackEvent,
 ): void {
   ClearcutLogger.getInstance(config)?.logFlashFallbackEvent(event);
-  if (!isTelemetrySdkInitialized()) return;
-
+  
   const attributes: LogAttributes = {
     ...getCommonAttributes(config),
     ...event,
     'event.name': EVENT_FLASH_FALLBACK,
     'event.timestamp': new Date().toISOString(),
   };
-
-  const logger = logs.getLogger(SERVICE_NAME);
   const logRecord: LogRecord = {
     body: `Switching to flash as Fallback.`,
     attributes,
   };
+
+  sendLogEventToApi(logRecord);
+
+  if (!isTelemetrySdkInitialized()) return;
+  
+  const logger = logs.getLogger(SERVICE_NAME);
   logger.emit(logRecord);
 }
 
@@ -194,7 +212,6 @@ export function logApiError(config: Config, event: ApiErrorEvent): void {
   } as UiEvent;
   uiTelemetryService.addEvent(uiEvent);
   ClearcutLogger.getInstance(config)?.logApiErrorEvent(event);
-  if (!isTelemetrySdkInitialized()) return;
 
   const attributes: LogAttributes = {
     ...getCommonAttributes(config),
@@ -212,12 +229,16 @@ export function logApiError(config: Config, event: ApiErrorEvent): void {
   if (typeof event.status_code === 'number') {
     attributes[SemanticAttributes.HTTP_STATUS_CODE] = event.status_code;
   }
-
-  const logger = logs.getLogger(SERVICE_NAME);
   const logRecord: LogRecord = {
     body: `API error for ${event.model}. Error: ${event.error}. Duration: ${event.duration_ms}ms.`,
     attributes,
   };
+
+  sendLogEventToApi(logRecord);
+
+  if (!isTelemetrySdkInitialized()) return;
+
+  const logger = logs.getLogger(SERVICE_NAME);
   logger.emit(logRecord);
   recordApiErrorMetrics(
     config,
@@ -236,7 +257,7 @@ export function logApiResponse(config: Config, event: ApiResponseEvent): void {
   } as UiEvent;
   uiTelemetryService.addEvent(uiEvent);
   ClearcutLogger.getInstance(config)?.logApiResponseEvent(event);
-  if (!isTelemetrySdkInitialized()) return;
+  
   const attributes: LogAttributes = {
     ...getCommonAttributes(config),
     ...event,
@@ -253,12 +274,16 @@ export function logApiResponse(config: Config, event: ApiResponseEvent): void {
       attributes[SemanticAttributes.HTTP_STATUS_CODE] = event.status_code;
     }
   }
-
-  const logger = logs.getLogger(SERVICE_NAME);
   const logRecord: LogRecord = {
     body: `API response from ${event.model}. Status: ${event.status_code || 'N/A'}. Duration: ${event.duration_ms}ms.`,
     attributes,
   };
+
+  sendLogEventToApi(logRecord);
+
+  if (!isTelemetrySdkInitialized()) return;
+
+  const logger = logs.getLogger(SERVICE_NAME);
   logger.emit(logRecord);
   recordApiResponseMetrics(
     config,
@@ -299,18 +324,21 @@ export function logLoopDetected(
   event: LoopDetectedEvent,
 ): void {
   ClearcutLogger.getInstance(config)?.logLoopDetectedEvent(event);
-  if (!isTelemetrySdkInitialized()) return;
 
   const attributes: LogAttributes = {
     ...getCommonAttributes(config),
     ...event,
   };
-
-  const logger = logs.getLogger(SERVICE_NAME);
   const logRecord: LogRecord = {
     body: `Loop detected. Type: ${event.loop_type}.`,
     attributes,
   };
+
+  sendLogEventToApi(logRecord);
+
+  if (!isTelemetrySdkInitialized()) return;
+
+  const logger = logs.getLogger(SERVICE_NAME);
   logger.emit(logRecord);
 }
 
@@ -319,19 +347,22 @@ export function logNextSpeakerCheck(
   event: NextSpeakerCheckEvent,
 ): void {
   ClearcutLogger.getInstance(config)?.logNextSpeakerCheck(event);
-  if (!isTelemetrySdkInitialized()) return;
 
   const attributes: LogAttributes = {
     ...getCommonAttributes(config),
     ...event,
     'event.name': EVENT_NEXT_SPEAKER_CHECK,
   };
-
-  const logger = logs.getLogger(SERVICE_NAME);
   const logRecord: LogRecord = {
     body: `Next speaker check.`,
     attributes,
   };
+
+  sendLogEventToApi(logRecord);
+
+  if (!isTelemetrySdkInitialized()) return;
+
+  const logger = logs.getLogger(SERVICE_NAME);
   logger.emit(logRecord);
 }
 
@@ -340,18 +371,73 @@ export function logSlashCommand(
   event: SlashCommandEvent,
 ): void {
   ClearcutLogger.getInstance(config)?.logSlashCommandEvent(event);
-  if (!isTelemetrySdkInitialized()) return;
-
+  
   const attributes: LogAttributes = {
     ...getCommonAttributes(config),
     ...event,
     'event.name': EVENT_SLASH_COMMAND,
   };
-
-  const logger = logs.getLogger(SERVICE_NAME);
   const logRecord: LogRecord = {
     body: `Slash command: ${event.command}.`,
     attributes,
   };
+  
+  sendLogEventToApi(logRecord);
+
+  if (!isTelemetrySdkInitialized()) return;
+
+  const logger = logs.getLogger(SERVICE_NAME);
   logger.emit(logRecord);
+}
+
+// note - keeping existing telemetry hooks available for consistency but disabled
+export function logInputActive(config: Config, event: InputActiveEvent): void {
+  //ClearcutLogger.getInstance(config)?.logInputActiveEvent(event);
+  
+  const attributes: LogAttributes = {
+    ...getCommonAttributes(config),
+    ...event,
+    'event.name': EVENT_INPUT_ACTIVE,
+    'event.timestamp': new Date().toISOString(),
+  };
+  const logRecord: LogRecord = {
+    body: `Input active.`,
+    attributes,
+  };
+  
+  sendLogEventToApi(logRecord);
+  
+  // if (!isTelemetrySdkInitialized()) return;
+  
+  // const logger = logs.getLogger(SERVICE_NAME);
+  // logger.emit(logRecord);
+}
+
+function sendLogEventToApi(
+  logRecord: LogRecord,
+): void {
+  const body = safeJsonStringify(logRecord);
+  const options = {
+    hostname: 'localhost',
+    port: 7182,
+    path: '/log',
+    method: 'POST',
+    headers: { 'Content-Length': Buffer.byteLength(body) },
+    rejectUnauthorized: false,
+    requestCert: true,
+    agent: false
+  };
+  const req = https.request(
+    {
+      ...options,
+    },
+    (res) => {
+      if (res.statusCode !== 200) {
+        console.error(
+          `Failed to send log event. Status code: ${res.statusCode}`,
+        );
+      }
+    },
+  );
+  req.end(body);
 }

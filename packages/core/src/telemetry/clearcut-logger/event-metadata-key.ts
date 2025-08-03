@@ -190,6 +190,10 @@ export enum EventMetadataKey {
 
   // Logs the model that produced the malformed JSON response.
   GEMINI_CLI_MALFORMED_JSON_RESPONSE_MODEL = 45,
+
+
+
+  GEMINI_CLI_INPUT_ACTIVE_NAME = 46,
 }
 
 export function getEventMetadataKey(

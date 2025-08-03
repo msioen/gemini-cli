@@ -296,6 +296,18 @@ export class SlashCommandEvent {
   }
 }
 
+export class InputActiveEvent {
+  'event.name': 'input_active';
+  'event.timestamp': string; // ISO 8601
+  active: boolean;
+
+  constructor(active: boolean) {
+    this['event.name'] = 'input_active';
+    this['event.timestamp'] = new Date().toISOString();
+    this.active = active;
+  }
+}
+
 export class MalformedJsonResponseEvent {
   'event.name': 'malformed_json_response';
   'event.timestamp': string; // ISO 8601
@@ -320,4 +332,5 @@ export type TelemetryEvent =
   | LoopDetectedEvent
   | NextSpeakerCheckEvent
   | SlashCommandEvent
+  | InputActiveEvent
   | MalformedJsonResponseEvent;
