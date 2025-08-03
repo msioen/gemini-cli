@@ -22,6 +22,7 @@ import {
   SlashCommandEvent,
   MalformedJsonResponseEvent,
   InputActiveEvent,
+  ToolPermissionRequestEvent,
 } from '../types.js';
 import { EventMetadataKey } from './event-metadata-key.js';
 import { Config } from '../../config/config.js';
@@ -46,6 +47,7 @@ const next_speaker_check_event_name = 'next_speaker_check';
 const slash_command_event_name = 'slash_command';
 const malformed_json_response_event_name = 'malformed_json_response';
 const input_active_event_name = 'input_active';
+const tool_permission_request_event_name = 'tool_permission_request';
 
 export interface LogResponse {
   nextRequestWaitMs?: number;
@@ -570,6 +572,18 @@ export class ClearcutLogger {
     ];
 
     this.enqueueLogEvent(this.createLogEvent(input_active_event_name, data));
+    this.flushIfNeeded();
+  }
+
+  logToolPermissionRequest(event: ToolPermissionRequestEvent): void {
+    const data = [
+      {
+        gemini_cli_key: EventMetadataKey.GEMINI_CLI_TOOL_PERMISSION_REQUEST_NAME,
+        value: JSON.stringify(event),
+      },
+    ];
+
+    this.enqueueLogEvent(this.createLogEvent(tool_permission_request_event_name, data));
     this.flushIfNeeded();
   }
 

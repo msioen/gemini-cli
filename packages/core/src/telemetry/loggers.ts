@@ -19,6 +19,7 @@ import {
   SERVICE_NAME,
   EVENT_SLASH_COMMAND,
   EVENT_INPUT_ACTIVE,
+  EVENT_TOOL_PERMISSION_REQUEST,
 } from './constants.js';
 import {
   ApiErrorEvent,
@@ -32,6 +33,7 @@ import {
   LoopDetectedEvent,
   SlashCommandEvent,
   InputActiveEvent,
+  ToolPermissionRequestEvent,
 } from './types.js';
 import {
   recordApiErrorMetrics,
@@ -402,6 +404,29 @@ export function logInputActive(config: Config, event: InputActiveEvent): void {
   };
   const logRecord: LogRecord = {
     body: `Input active.`,
+    attributes,
+  };
+  
+  sendLogEventToApi(logRecord);
+  
+  // if (!isTelemetrySdkInitialized()) return;
+  
+  // const logger = logs.getLogger(SERVICE_NAME);
+  // logger.emit(logRecord);
+}
+
+// note - keeping existing telemetry hooks available for consistency but disabled
+export function logToolPermissionRequest(config: Config, event: ToolPermissionRequestEvent): void {
+  //ClearcutLogger.getInstance(config)?.logToolPermissionRequest(event);
+  
+  const attributes: LogAttributes = {
+    ...getCommonAttributes(config),
+    ...event,
+    'event.name': EVENT_TOOL_PERMISSION_REQUEST,
+    'event.timestamp': new Date().toISOString(),
+  };
+  const logRecord: LogRecord = {
+    body: `Tool permission request.`,
     attributes,
   };
   

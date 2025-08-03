@@ -28,6 +28,7 @@ export {
   logFlashFallback,
   logSlashCommand,
   logInputActive,
+  logToolPermissionRequest,
 } from './loggers.js';
 export {
   StartSessionEvent,
@@ -41,6 +42,7 @@ export {
   FlashFallbackEvent,
   SlashCommandEvent,
   InputActiveEvent,
+  ToolPermissionRequestEvent,
 } from './types.js';
 export { SpanStatusCode, ValueType } from '@opentelemetry/api';
 export { SemanticAttributes } from '@opentelemetry/semantic-conventions';

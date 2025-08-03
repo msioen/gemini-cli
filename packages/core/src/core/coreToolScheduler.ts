@@ -20,6 +20,8 @@ import {
   ToolCallEvent,
   ToolConfirmationPayload,
   ToolErrorType,
+  ToolPermissionRequestEvent,
+  logToolPermissionRequest,
 } from '../index.js';
 import { Part, PartListUnion } from '@google/genai';
 import { getResponseTextFromParts } from '../utils/generateContentResponseUtilities.js';
@@ -493,6 +495,13 @@ export class CoreToolScheduler {
               'awaiting_approval',
               wrappedConfirmationDetails,
             );
+
+            // note - using the hook here will not cover all cases but for our limited needs this is sufficient
+            logToolPermissionRequest(
+              this.config,
+              new ToolPermissionRequestEvent(confirmationDetails.type, confirmationDetails.title),
+            );
+
           } else {
             this.setStatusInternal(reqInfo.callId, 'scheduled');
           }

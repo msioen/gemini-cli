@@ -308,6 +308,20 @@ export class InputActiveEvent {
   }
 }
 
+export class ToolPermissionRequestEvent {
+  'event.name': 'tool_permission_request';
+  'event.timestamp': string; // ISO 8601
+  type: string;
+  title: string;
+
+  constructor(type: string, title: string) {
+    this['event.name'] = 'tool_permission_request';
+    this['event.timestamp'] = new Date().toISOString();
+    this.type = type;
+    this.title = title;
+  }
+}
+
 export class MalformedJsonResponseEvent {
   'event.name': 'malformed_json_response';
   'event.timestamp': string; // ISO 8601
@@ -333,4 +347,5 @@ export type TelemetryEvent =
   | NextSpeakerCheckEvent
   | SlashCommandEvent
   | InputActiveEvent
+  | ToolPermissionRequestEvent
   | MalformedJsonResponseEvent;

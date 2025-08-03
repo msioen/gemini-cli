@@ -194,6 +194,7 @@ export enum EventMetadataKey {
 
 
   GEMINI_CLI_INPUT_ACTIVE_NAME = 46,
+  GEMINI_CLI_TOOL_PERMISSION_REQUEST_NAME = 47,
 }
 
 export function getEventMetadataKey(
